@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Lato:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="home_styles.css">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+<body>
+    <nav>
+        <a href="home.html"><img src="enpact.svg" alt="Enpact Logo" class="nav-logo"></a>
+        <ul>
+            <li><a href="home.html">Home</a></li>
+            <li><a href="map.html">Map</a></li>
+            <li><a href="data.html">Data</a></li>
+            <li><a href="resources.html">Resources</a></li>
+        </ul>
+    </nav>
+    <div class="hero">
+        <h1>1,900+ Facilities. 43,000 MW.<br></h1>
+        <p>U.S. data center infrastructure is highly concentrated, rapidly expanding, and unevenly disclosed, according to 5,176 data center records across all 50 states.</p>
+        <div class="button-group">
+            <button class="cta cta-primary"><a href="map.html">Explore the Map</a></button>
+            <button class="cta cta-secondary"><a href="data.html">Investigate our data</a></button>
+        </div>
+    </div>
+
+    <section class="discover">
+        <h2>What You'll Discover</h2>
+        <div class="discover-grid">
+            <div class="discover-left">
+                <div class="discover-card discover-card-large">
+                    <h3>Energy Consumption</h3>
+                    <p>Explore how data centers affect energy systems by visualizing power demand, renewable energy adoption, and carbon emissions across facilities. The data highlights regional patterns, provider differences, and development trends.</p>
+                    <p>These insights offer perspective on how rapidly expanding digital infrastructure intersects with grid capacity and sustainability goals.</p>
+                </div>
+            </div>
+            <div class="discover-right">
+                <div class="discover-card discover-card-small">
+                    <h3>Community Impact</h3>
+                    <p>Understand economic benefits, job creation, and infrastructure demands on local communities.</p>
+                </div>
+                <div class="discover-card discover-card-small">
+                    <h3>Environmental Footprint</h3>
+                    <p>Assess land use, waste generation, and overall environmental sustainability metrics.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="why-matters">
+        <div class="why-matters-content">
+            <div class="why-matters-text">
+                <h2>Why This Matters</h2>
+                <p>As AI and cloud computing expand, data centers are becoming one of the fastest-growing energy consumers. Understanding their environmental, social, and governance impacts is crucial for:</p>
+            </div>
+            <div class="accordion">
+                <div class="accordion-item">
+                    <button class="accordion-header">
+                        <span>Informing Policy Decisions and Regulatory Frameworks</span>
+                        <span class="accordion-icon">↓</span>
+                    </button>
+                    <div class="accordion-content">
+                        <p>Our data provides policymakers with the insights needed to create effective regulations and frameworks that balance technological advancement with environmental responsibility.</p>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <button class="accordion-header">
+                        <span>Supporting Clean, Sustainable Infrastructure Planning</span>
+                        <span class="accordion-icon">↓</span>
+                    </button>
+                    <div class="accordion-content">
+                        <p>By tracking energy consumption and renewable adoption, we help planners make informed decisions about sustainable infrastructure development.</p>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <button class="accordion-header">
+                        <span>Empowering Communities to Understand Local Impacts</span>
+                        <span class="accordion-icon">↓</span>
+                    </button>
+                    <div class="accordion-content">
+                        <p>Local communities can access detailed information about how data centers affect their area, from water usage to economic opportunities.</p>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <button class="accordion-header">
+                        <span>Enabling Data-Driven ESG Reporting and Accountability</span>
+                        <span class="accordion-icon">↓</span>
+                    </button>
+                    <div class="accordion-content">
+                        <p>Organizations can use our comprehensive dataset to benchmark performance, track progress, and demonstrate commitment to ESG principles.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="impact-categories">
+        <h2>Impact Categories</h2>
+        <div class="category-grid">
+            <div class="category-card">
+                <div class="category-icon">🌍</div>
+                <h3>Environmental</h3>
+                <p>Carbon emissions, water usage, land use, renewable energy adoption.</p>
+            </div>
+            <div class="category-card">
+                <div class="category-icon">👥</div>
+                <h3>Social</h3>
+                <p>Job creation, community investment, infrastructure demands, local economy.</p>
+            </div>
+            <div class="category-card">
+                <div class="category-icon">⚖️</div>
+                <h3>Governance</h3>
+                <p>Transparency, regulatory compliance, sustainability reporting, stakeholder engagement.</p>
+            </div>
+            <div class="category-card">
+                <div class="category-icon">🏘️</div>
+                <h3>Local Impact</h3>
+                <p>Community resources, housing, traffic, utilities, regional development.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="map-preview">
+        <h2>Interactive Map Preview</h2>
+        <div class="preview-container">
+            <div id="previewMap"></div>
+            <a href="map.html"><button class="cta button1">Launch Full Map</button></a>
+        </div>
+    </section>
+
+    <section class="use-cases">
+        <h2>Who Can Use This</h2>
+        <div class="use-case-grid">
+            <div class="use-case-item">
+                <h3>Researchers & Academics</h3>
+                <p>Access comprehensive data for studies on infrastructure, sustainability, and technology impacts.</p>
+            </div>
+            <div class="use-case-item">
+                <h3>Policymakers</h3>
+                <p>Make informed decisions about zoning, regulations, and infrastructure investments.</p>
+            </div>
+            <div class="use-case-item">
+                <h3>Community Advocates</h3>
+                <p>Understand local impacts and engage in informed discussions with stakeholders.</p>
+            </div>
+            <div class="use-case-item">
+                <h3>Industry Professionals</h3>
+                <p>Benchmark ESG performance and identify best practices across the sector.</p>
+            </div>
+        </div>
+    </section>
+
+    <footer class="methodology-footer">
+        <div class="footer-content">
+            <div class="footer-logo">
+                <img src="enpact.svg" alt="Enpact Logo" class="footer-logo-img">
+            </div>
+            <div class="footer-methodology">
+                <h2>Our Methodology</h2>
+                <p>Our data is compiled from publicly available sources including regulatory filings, industry reports, and government databases. We continuously update our dataset to ensure accuracy and comprehensiveness.</p>
+                <a href="data.html" class="methodology-link">Explore Our Data Sources →</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Accordion functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const accordionHeaders = document.querySelectorAll('.accordion-header');
+            
+            accordionHeaders.forEach(header => {
+                header.addEventListener('click', function() {
+                    const accordionItem = this.parentElement;
+                    const isActive = accordionItem.classList.contains('active');
+                    
+                    // Close all accordion items
+                    document.querySelectorAll('.accordion-item').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    
+                    // Open clicked item if it wasn't active
+                    if (!isActive) {
+                        accordionItem.classList.add('active');
+                    }
+                });
+            });
+        });
+
+        // Initialize map preview
+        (async () => {
+            try {
+                const response = await fetch('https://zerbibla.webdev.iyaserver.com/acad274/json-sql/us_data_centers/us_data_centers_all_json.php');
+                const json_data = await response.json();
+                const mapData = processMapData(json_data);
+                initPreviewMap(mapData);
+            } catch (error) {
+                console.error("Error fetching or processing map data:", error);
+            }
+        })();
+
+        function processMapData(jsonData) {
+            const mapDataMap = {};
+
+            jsonData.forEach(item => {
+                const power = parseFloat(item.TOT_POWER_MW) || 0;
+                const space = parseFloat(item.TOT_FACILITY_SPACE_SQFT) || parseFloat(item.TOT_DATACENTER_SPACE_SQFT) || 0;
+                const stateName = item.STATE_NAME;
+                const stateCode = item.STATE_CODE;
+
+                if (stateCode) {
+                    if (!mapDataMap[stateCode]) {
+                        mapDataMap[stateCode] = {
+                            code: stateCode,
+                            name: stateName,
+                            count: 0,
+                            power: 0,
+                            space: 0
+                        };
+                    }
+                    mapDataMap[stateCode].count += 1;
+                    mapDataMap[stateCode].power += power;
+                    mapDataMap[stateCode].space += space;
+                }
+            });
+
+            const mapDataArray = Object.values(mapDataMap);
+
+            return {
+                codes: mapDataArray.map(d => d.code),
+                names: mapDataArray.map(d => d.name),
+                counts: mapDataArray.map(d => d.count),
+                powers: mapDataArray.map(d => d.power),
+                spaces: mapDataArray.map(d => d.space),
+                hover_texts: mapDataArray.map(d => 
+                    `<b>${d.name}</b><br>Datacenters: ${d.count}<br>Total Power: ${d.power.toFixed(2)} MW<br>Total Space: ${d.space.toLocaleString()} Sq Ft`
+                )
+            };
+        }
+
+        function initPreviewMap(mapData) {
+            const textPrimary = "#efe1d1";
+            const textMuted = "#fbecda";
+            const accentColor = "#1ca350";
+
+            const mapTrace = [{
+                type: "choropleth",
+                locationmode: "USA-states",
+                locations: mapData.codes,
+                z: mapData.powers,
+                text: mapData.hover_texts,
+                hoverinfo: "text",
+                colorscale: [
+                    [0, "#1e293b"],
+                    [0.25, "#0d9488"],
+                    [0.5, accentColor],
+                    [0.75, "#f59e0b"],
+                    [1, "#ef4444"],
+                ],
+                colorbar: {
+                    title: "Power (MW)",
+                    thickness: 15,
+                    len: 0.6,
+                    tickfont: { color: textMuted, family: "Lato, sans-serif" },
+                    titlefont: { color: textPrimary, family: "Lato, sans-serif" },
+                    x: 0.95
+                },
+                marker: {
+                    line: { color: "rgba(255,255,255,0.15)", width: 0.5 },
+                },
+            }];
+
+            const mapLayout = {
+                title: false,
+                geo: {
+                    scope: "usa",
+                    bgcolor: "rgba(0,0,0,0)",
+                    showlakes: true,
+                    lakecolor: "rgba(255, 255, 255, 0.1)",
+                },
+                paper_bgcolor: "rgba(0,0,0,0)",
+                plot_bgcolor: "rgba(0,0,0,0)",
+                margin: { l: 0, r: 0, t: 0, b: 0 },
+                dragmode: false,
+                font: { color: textMuted }
+            };
+
+            Plotly.newPlot("previewMap", mapTrace, mapLayout, { 
+                responsive: true,
+                scrollZoom: false,
+                displayModeBar: false,
+                doubleClick: false
+            });
+        }
+    </script>
+</body>
+</html>

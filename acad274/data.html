@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Centers Dataset</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="data_styles.css">
+</head>
+<body>
+    <nav>
+        <a href="home.html"><img src="enpact.svg" alt="Enpact Logo" class="nav-logo"></a>
+        <ul>
+            <li><a href="home.html">Home</a></li>
+            <li><a href="map.html">Map</a></li>
+            <li><a href="data.html">Data</a></li>
+            <li><a href="resources.html">Resources</a></li>
+        </ul>
+    </nav>
+
+    <main class="data-page">
+        <section class="data-hero">
+            <h1>U.S. Data Centers Dataset</h1>
+            <p>Explore the full inventory of U.S. data centers, including ownership, capacity, security posture, certifications, and dozens of infrastructure attributes pulled directly from our Google Sheets source.</p>
+            <div class="sheet-links">
+                <a class="sheet-link" href="https://www.datacentermap.com/" target="_blank" rel="noopener">Data Center Map ↗</a>
+                <a class="sheet-link" href="https://www.aterio.io/datasets/lst_us_data_centers" target="_blank" rel="noopener">Aterio Dataset ↗</a>
+            </div>
+        </section>
+
+        <section class="stats-section">
+            <header class="section-header">
+                <div>
+                    <p class="eyebrow">Data insights</p>
+                    <h2>Aggregated Statistics</h2>
+                </div>
+            </header>
+
+            <div class="stats-grid" id="stats-grid">
+                <div class="loader" id="stats-loader">Calculating statistics…</div>
+            </div>
+        </section>
+
+        <section class="table-section">
+            <header class="section-header">
+                <div>
+                    <p class="eyebrow">Live reference table</p>
+                    <h2>Data Center Map Data Centers</h2>
+                </div>
+            </header>
+
+            <div class="table-card">
+                <div class="table-meta">
+                </div>
+                <div class="table-scroll" id="table-scroll">
+                    <div class="loader" id="table-loader">Loading dataset…</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="table-section secondary">
+            <header class="section-header">
+                <div>
+                    <p class="eyebrow">Supplemental dataset</p>
+                    <h2>Aterio U.S. Data Centers</h2>
+                </div>
+            </header>
+
+            <div class="table-card">
+                <div class="table-meta">
+                </div>
+                <div class="table-scroll" id="table-scroll-aterio">
+                    <div class="loader" id="table-loader-aterio">Loading dataset…</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const dataSources = [
+            {
+                url: 'https://zerbibla.webdev.iyaserver.com/acad274/json-sql/us_data_centers/us_data_centers_usa_datacenters_final_all_json.php',
+                containerId: 'table-scroll',
+                loaderId: 'table-loader'
+            },
+            {
+                url: 'https://zerbibla.webdev.iyaserver.com/acad274/json-sql/us_data_centers/us_data_centers_all_json.php',
+                containerId: 'table-scroll-aterio',
+                loaderId: 'table-loader-aterio'
+            }
+        ];
+        const MIN_COLUMN_PRESENCE = 0.2;
+        let allData = [];
+
+        function calculateStats(rows) {
+            if (rows.length <= 1) return null;
+
+            const headers = rows[0];
+            const dataRows = rows.slice(1).filter((row) => row.some((value) => (value || '').trim() !== ''));
+            
+            const stats = {
+                totalDatasets: dataRows.length,
+                columns: headers.length
+            };
+
+            // Look for power-related columns
+            const powerColIdx = headers.findIndex(h => 
+                h.toLowerCase().includes('power') || 
+                h.toLowerCase().includes('usage') ||
+                h.toLowerCase().includes('consumption')
+            );
+
+            if (powerColIdx !== -1) {
+                const powerValues = dataRows
+                    .map(row => parseFloat(row[powerColIdx]))
+                    .filter(val => !isNaN(val));
+                
+                if (powerValues.length > 0) {
+                    stats.avgPower = (powerValues.reduce((a, b) => a + b, 0) / powerValues.length).toFixed(2);
+                    stats.totalPower = powerValues.reduce((a, b) => a + b, 0).toFixed(2);
+                }
+            }
+
+            // Look for capacity columns
+            const capacityColIdx = headers.findIndex(h => 
+                h.toLowerCase().includes('capacity') || 
+                h.toLowerCase().includes('size') ||
+                h.toLowerCase().includes('square') ||
+                h.toLowerCase().includes('sqft') ||
+                h.toLowerCase().includes('area')
+            );
+
+            if (capacityColIdx !== -1) {
+                const capacityValues = dataRows
+                    .map(row => parseFloat(row[capacityColIdx]))
+                    .filter(val => !isNaN(val));
+                
+                if (capacityValues.length > 0) {
+                    stats.avgCapacity = (capacityValues.reduce((a, b) => a + b, 0) / capacityValues.length).toFixed(2);
+                }
+            }
+
+            // Count rows with substantial data
+            stats.completeRows = dataRows.filter(row => {
+                const filledCells = row.filter(cell => cell && cell.trim()).length;
+                return filledCells >= (headers.length * 0.3); // 30% of columns filled
+            }).length;
+
+            // Look for location/state columns to count unique regions
+            const locationColIdx = headers.findIndex(h => 
+                h.toLowerCase().includes('state') || 
+                h.toLowerCase().includes('location') ||
+                h.toLowerCase().includes('region')
+            );
+
+            if (locationColIdx !== -1) {
+                const locations = new Set(
+                    dataRows
+                        .map(row => row[locationColIdx])
+                        .filter(val => val && val.trim())
+                );
+                stats.uniqueLocations = locations.size;
+            }
+
+            return stats;
+        }
+
+        function renderStats(stats) {
+            const statsGrid = document.getElementById('stats-grid');
+            const statsLoader = document.getElementById('stats-loader');
+
+            if (!stats) {
+                statsLoader.textContent = 'No statistics available.';
+                return;
+            }
+
+            statsLoader.remove();
+            statsGrid.innerHTML = '';
+
+            const statCards = [
+                {
+                    label: 'Total Datasets',
+                    value: stats.totalDatasets,
+                    unit: 'records',
+                    icon: '📊'
+                },
+                {
+                    label: 'Average Power Usage',
+                    value: stats.avgPower ? `${stats.avgPower}` : 'N/A',
+                    unit: stats.avgPower ? 'MW' : '',
+                    icon: '⚡'
+                },
+                {
+                    label: 'Total Power',
+                    value: stats.totalPower ? `${stats.totalPower}` : 'N/A',
+                    unit: stats.totalPower ? 'MW' : '',
+                    icon: '🔌'
+                },
+                {
+                    label: stats.avgCapacity ? 'Average Capacity' : 'Complete Records',
+                    value: stats.avgCapacity ? stats.avgCapacity : stats.completeRows,
+                    unit: stats.avgCapacity ? 'sq ft' : 'records',
+                    icon: stats.avgCapacity ? '🏢' : '✓'
+                },
+                {
+                    label: 'Unique Locations',
+                    value: stats.uniqueLocations ? stats.uniqueLocations : 'N/A',
+                    unit: 'states',
+                    icon: '📍'
+                },
+                {
+                    label: 'Total Columns',
+                    value: stats.columns,
+                    unit: 'columns',
+                    icon: '📋'
+                }
+            ];
+
+            statCards.forEach(card => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'stat-card';
+                cardEl.innerHTML = `
+                    <div class="stat-icon">${card.icon}</div>
+                    <div class="stat-content">
+                        <p class="stat-label">${card.label}</p>
+                        <p class="stat-value">${card.value} <span class="stat-unit">${card.unit}</span></p>
+                    </div>
+                `;
+                statsGrid.appendChild(cardEl);
+            });
+        }
+
+        function jsonToRows(json) {
+            if (!json || json.length === 0) return [];
+            const headers = Object.keys(json[0]);
+            const rows = json.map(obj => headers.map(header => obj[header]));
+            return [headers, ...rows];
+        }
+
+        function filterColumns(rows) {
+            if (rows.length <= 1) return rows;
+
+            const headers = rows[0];
+            const dataRows = rows.slice(1).filter((row) => row.some((value) => (value || '').trim() !== ''));
+            if (!dataRows.length) return rows;
+
+            const keepMask = headers.map((_, colIdx) => {
+                const filled = dataRows.reduce((count, row) => {
+                    const cell = row[colIdx];
+                    return count + ((cell && cell.trim()) ? 1 : 0);
+                }, 0);
+                return (filled / dataRows.length) >= MIN_COLUMN_PRESENCE;
+            });
+
+            const filteredHeaders = headers.filter((_, idx) => keepMask[idx]);
+            const filteredData = dataRows.map((row) => {
+                const newRow = [];
+                keepMask.forEach((keep, idx) => {
+                    if (keep) {
+                        newRow.push(row[idx] || '');
+                    }
+                });
+                return newRow;
+            });
+
+            return [filteredHeaders, ...filteredData];
+        }
+
+        function renderTable(rows, tableScroll, loader) {
+            if (!rows.length) {
+                loader.textContent = 'No data returned from the source.';
+                return;
+            }
+
+            // Filter columns once
+            const filteredRows = filterColumns(rows);
+            const headers = filteredRows[0];
+            const data = filteredRows.slice(1);
+
+            tableScroll.innerHTML = '';
+            
+            const table = document.createElement('table');
+            const thead = document.createElement('thead');
+            const tbody = document.createElement('tbody');
+            
+            const headerRow = document.createElement('tr');
+            headers.forEach((cell) => {
+                const th = document.createElement('th');
+                th.textContent = cell || '-';
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+            table.appendChild(tbody);
+            tableScroll.appendChild(table);
+
+            // Pagination
+            let currentPage = 1;
+            const pageSize = 50;
+            const totalPages = Math.ceil(data.length / pageSize);
+
+            // Create controls
+            const controls = document.createElement('div');
+            controls.className = 'pagination-controls';
+            
+            const prevBtn = document.createElement('button');
+            prevBtn.textContent = 'Previous';
+            prevBtn.className = 'page-btn';
+            
+            const nextBtn = document.createElement('button');
+            nextBtn.textContent = 'Next';
+            nextBtn.className = 'page-btn';
+
+            const pageInfo = document.createElement('span');
+            pageInfo.className = 'page-info';
+
+            controls.appendChild(prevBtn);
+            controls.appendChild(pageInfo);
+            controls.appendChild(nextBtn);
+            
+            // Append controls to the parent card
+            const card = tableScroll.closest('.table-card');
+            if (card) {
+                const existingControls = card.querySelector('.pagination-controls');
+                if (existingControls) existingControls.remove();
+                card.appendChild(controls);
+            }
+
+            function renderPage(page) {
+                currentPage = page;
+                tbody.innerHTML = '';
+                
+                const start = (page - 1) * pageSize;
+                const end = Math.min(start + pageSize, data.length);
+                const pageRows = data.slice(start, end);
+
+                const frag = document.createDocumentFragment();
+                pageRows.forEach(row => {
+                    if (!row.some(Boolean)) return;
+                    const tr = document.createElement('tr');
+                    row.forEach(cell => {
+                        const td = document.createElement('td');
+                        td.textContent = cell && cell.trim() ? cell : '—';
+                        tr.appendChild(td);
+                    });
+                    frag.appendChild(tr);
+                });
+                tbody.appendChild(frag);
+
+                pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+                prevBtn.disabled = currentPage === 1;
+                nextBtn.disabled = currentPage === totalPages;
+                
+                if (tableScroll.scrollTop > 0) tableScroll.scrollTop = 0;
+            }
+
+            prevBtn.addEventListener('click', () => {
+                if (currentPage > 1) renderPage(currentPage - 1);
+            });
+
+            nextBtn.addEventListener('click', () => {
+                if (currentPage < totalPages) renderPage(currentPage + 1);
+            });
+
+            renderPage(1);
+        }
+
+        async function loadSheet({ url, containerId, loaderId }) {
+            const tableScroll = document.getElementById(containerId);
+            const loader = document.getElementById(loaderId);
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error('Unable to fetch dataset');
+                }
+                const jsonData = await response.json();
+                const rows = jsonToRows(jsonData);
+                console.log(rows);
+                renderTable(rows, tableScroll, loader);
+
+                // Calculate stats from first dataset only
+                if (!allData.length) {
+                    allData = rows;
+                    const stats = calculateStats(rows);
+                    renderStats(stats);
+                }
+            } catch (error) {
+                console.error(error);
+                loader.textContent = 'Failed to load dataset. Please refresh.';
+            }
+        }
+
+        dataSources.forEach(loadSheet);
+
+        const vizToggles = document.querySelectorAll('.viz-toggle');
+        vizToggles.forEach((button) => {
+            button.addEventListener('click', () => {
+                const targetId = button.getAttribute('data-target');
+                const target = document.getElementById(targetId);
+                if (!target) return;
+
+                const isExpanded = button.getAttribute('aria-expanded') === 'true';
+                const nextState = !isExpanded;
+                button.setAttribute('aria-expanded', String(nextState));
+                target.classList.toggle('active', nextState);
+
+                if (nextState && !target.dataset.loaded) {
+                    const src = button.getAttribute('data-src');
+                    const title = button.getAttribute('data-title') || 'Embedded visualization';
+                    
+                    if (src) {
+                        target.innerHTML = `
+                            <iframe
+                                src="${src}"
+                                title="${title}"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                                allowfullscreen
+                                scrolling="auto"
+                                class="viz-iframe"></iframe>
+                        `;
+                        target.dataset.loaded = 'true';
+                    }
+                }
+            });
+        });
+    </script>
+    <footer class="methodology-footer">
+        <div class="footer-content">
+            <div class="footer-logo">
+                <img src="enpact.svg" alt="Enpact Logo" class="footer-logo-img">
+            </div>
+            <div class="footer-methodology">
+                <h2>Our Methodology</h2>
+                <p>Our data is compiled from publicly available sources including regulatory filings, industry reports, and government databases. We continuously update our dataset to ensure accuracy and comprehensiveness.</p>
+                <a href="data.html" class="methodology-link">Explore Our Data Sources →</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

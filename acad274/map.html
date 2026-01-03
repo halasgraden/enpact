@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Map</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Lato:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link rel="stylesheet" href="map_styles.css" />
+  </head>
+  <body>
+    <nav style="display: flex; justify-content: space-between; align-items: center;">
+        <a href="home.html"><img src="enpact.svg" alt="Enpact Logo" class="nav-logo"></a>
+        <ul>
+            <li><a href="home.html">Home</a></li>
+            <li><a href="map.html">Map</a></li>
+            <li><a href="data.html">Data</a></li>
+            <li><a href="resources.html">Resources</a></li>
+        </ul>
+    </nav>
+    <div class="map-hero-section">
+        <div class="map-content">
+            <div class="map-text">
+                <h1>Interactive Map</h1>
+                <p>Explore the geographic distribution of AI data centers across the United States. Visualize power consumption, facility counts, and regional patterns to understand the environmental impact of data infrastructure nationwide.</p>
+                <div class="map-controls-questions">
+                    <button type="button" class="map-question active" data-value="count">Which states have the most data centers?</button>
+                    <button type="button" class="map-question" data-value="power">Which states consume the most power?</button>
+                    <button type="button" class="map-question" data-value="density">Which states have the highest density?</button>
+                </div>
+            </div>
+            <div class="map-visualization" style="position: relative;">
+                <div id="usMap"></div>
+                <!-- Info Icons -->
+                <button class="map-info-icon" id="icon-tx" style="top: 75%; left: 45%;" aria-label="More info about Texas">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                </button>
+                <button class="map-info-icon" id="icon-va" style="top: 52%; left: 75%;" aria-label="More info about Virginia">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                </button>
+                
+                <!-- Map Popover -->
+                <div id="mapPopover" class="map-popover hidden">
+                    <button id="popoverClose" class="popover-close">✕</button>
+                    <h3 id="popoverTitle">State Info</h3>
+                    <div id="popoverContent"></div>
+                    <button id="popoverAction" class="popover-btn">View Facilities</button>
+                </div>
+
+                <!-- Summary Popup -->
+                <div id="mapSummary" class="map-summary hidden">
+                    <button id="summaryClose" class="popover-close">✕</button>
+                    <h3>Did you know?</h3>
+                    <p>Virginia ranks 35th in land area and 12th in population, yet Northern Virginia is the world's largest data center market, processing an estimated 70% of global internet traffic.</p>
+                </div>
+
+                <!-- Manual Trigger Link -->
+                <button id="showSummaryLink" class="map-manual-trigger">Have You Considered</button>
+                <button id="showEnergyLink" class="map-manual-trigger hidden">Energy In Perspective</button>
+                <button id="showBarViewLink" class="map-manual-trigger hidden">Show in Bar View</button>
+
+                <!-- Energy Perspective Popup -->
+                <div id="energyPopup" class="map-summary hidden">
+                    <button id="energyClose" class="popover-close">✕</button>
+                    <h3>Energy In Perspective</h3>
+                    <p>The average U.S. home consumes about 10,791 kWh of electricity annually. Some large data centers can consume as much power as 80,000 households.</p>
+                    <div style="margin-top: 1rem; font-size: 0.85rem;">
+                        <span class="source-citation">Source: <a href="https://www.eia.gov/tools/faqs/faq.php?id=97&t=3" target="_blank" rel="noopener" style="color:var(--accent);">U.S. EIA</a></span>
+                    </div>
+                </div>
+
+                <!-- Bar Chart View (replaces map) -->
+                <div id="mapBarChartView" class="map-bar-chart-view hidden">
+                    <h3 style="font-family: var(--font-heading); color: var(--text-primary); margin-bottom: 1rem;">Top Consumers</h3>
+                    <canvas id="mapBarChart"></canvas>
+                </div>
+            </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <p class="scroll-question">Who owns these data centers?</p>
+            <a href="#providers-section" class="scroll-arrow" aria-label="Scroll to providers">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9l6 6 6-6"/>
+                </svg>
+            </a>
+        </div>
+    </div>
+
+    <div id="dashboard" class="dashboard-container" style="padding: 20px; display: flex; flex-direction: column; gap: 20px;">
+
+        <!-- Provider Chart Section -->
+        <div id="providers-section" class="provider-chart-section" style="padding: clamp(2rem, 4vh, 3rem) clamp(1.5rem, 4vw, 3.5rem); margin-top: 2rem;">
+            <div class="provider-chart-text">
+                <h2>Datacenter Providers</h2>
+                <p>The market is dominated by a few major players, with Amazon AWS leading in facility space. This concentration highlights the scale at which these tech giants operate compared to traditional colocation providers.</p>
+            </div>
+            <div class="provider-chart-container">
+                <canvas id="providerSpaceChart"></canvas>
+                
+                <!-- Info Tooltip for Undisclosed -->
+                <button id="chartInfoTrigger" class="chart-tooltip-trigger">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <span>What is Company Not Disclosed?</span>
+                </button>
+                <div id="chartInfoPopup" class="chart-overlay-popup">
+                    <p>Many hyperscale facilities operate under shell companies or strict non-disclosure agreements to protect infrastructure details and competitive advantages.</p>
+                </div>
+
+                <!-- Large Multi-panel Popup -->
+                <div id="largeChartPopup" class="large-chart-popup hidden">
+                    <button id="largePopupClose" class="popover-close" style="z-index: 30;">✕</button>
+                    
+                    <div class="popup-panels">
+                        <div class="popup-panel active" data-index="0">
+                            <h3>The "Stealth" Strategy</h3>
+                            <p>Major tech companies often use shell corporations (like "Raven Northbrook LLC" or "Stag Run LLC") to buy land and file permits. This secrecy prevents competitors from knowing their expansion plans and stops land prices from spiking before a deal is closed.</p>
+                        </div>
+                        <div class="popup-panel" data-index="1">
+                            <h3>Security Through Obscurity</h3>
+                            <p>Data centers are critical infrastructure. Keeping ownership details private helps protect physical assets from targeted attacks. If bad actors don't know which building houses a specific company's servers, the risk is reduced.</p>
+                        </div>
+                        <div class="popup-panel" data-index="2">
+                            <h3>NDA Culture</h3>
+                            <p>Construction firms, power providers, and local governments are often bound by strict Non-Disclosure Agreements (NDAs). Even public records may redact the ultimate beneficiary's name, listing only a generic LLC instead.</p>
+                        </div>
+                        <div class="popup-panel" data-index="3">
+                            <h3>The Scale of Secrecy</h3>
+                            <p>The sheer volume of "Company Not Disclosed" capacity suggests that the market share of giants like Amazon, Microsoft, and Google is even larger than reported. Much of this "hidden" capacity likely belongs to them.</p>
+                        </div>
+                    </div>
+
+                    <div class="popup-navigation">
+                        <button id="prevPanel" class="nav-arrow" disabled>←</button>
+                        <div class="nav-dots">
+                            <span class="nav-dot active" data-index="0"></span>
+                            <span class="nav-dot" data-index="1"></span>
+                            <span class="nav-dot" data-index="2"></span>
+                            <span class="nav-dot" data-index="3"></span>
+                        </div>
+                        <button id="nextPanel" class="nav-arrow">→</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <p class="scroll-question">What will these numbers look like in the future?</p>
+            <a href="#stages-section" class="scroll-arrow" aria-label="Scroll to project stages">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9l6 6 6-6"/>
+                </svg>
+            </a>
+        </div>
+
+        <!-- Stages Chart Section -->
+        <div id="stages-section" class="provider-chart-section" style="padding: clamp(2rem, 4vh, 3rem) clamp(1.5rem, 4vw, 3.5rem); margin-top: 4rem;">
+            <div class="provider-chart-text">
+                <h2>Datacenter Project Stages</h2>
+                <p>Understanding the development pipeline reveals how much capacity is already operational versus what's coming online. The majority of facilities are active, but a significant portion is still in construction or announced stages, indicating continued growth.</p>
+            </div>
+            <div class="provider-chart-container">
+                <canvas id="stageDistChart"></canvas>
+                <div class="why-link-wrap" style="margin-top: 1rem; text-align: center;">
+                    <button id="whyThisLink" class="why-link" type="button">Why This Matters</button>
+                </div>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <p class="scroll-question">Core Data Assertions</p>
+            <a href="#consumers-section" class="scroll-arrow" aria-label="Scroll to core data assertions">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9l6 6 6-6"/>
+                </svg>
+            </a>
+        </div>
+
+        <!-- Core Data Assertions Section -->
+        <div id="consumers-section" class="assertions-section" style="margin-top: 4rem; max-width: 1400px; margin-left: auto; margin-right: auto; padding: 0 clamp(1.5rem, 4vw, 3.5rem);">
+            <div class="assertions-header" style="margin-bottom: 3rem;">
+                <h2 style="font-family: var(--font-heading); font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; color: var(--text-primary); margin: 0 0 1rem 0;">Core Data Assertions</h2>
+                <p style="font-family: var(--font-body); font-size: clamp(0.95rem, 1.5vw, 1.1rem); line-height: 1.6; color: var(--text-muted); margin: 0; max-width: 800px;">Key findings from our analysis of U.S. data center infrastructure reveal important patterns about concentration, development, and transparency.</p>
+            </div>
+            <div class="assertions-grid assertions-horizontal-stack">
+                <!-- Assertion Card 1 -->
+                <div class="assertion-card active" onclick="toggleAssertion(this)">
+                    <div class="assertion-header-row">
+                        <h3 class="assertion-title">Power Capacity Is Highly Concentrated</h3>
+                        <div class="assertion-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="assertion-content">
+                        <div class="assertion-inner">
+                            <p class="assertion-explanation">U.S. data center power capacity is highly concentrated in a small number of states, far beyond what facility counts alone would suggest.</p>
+                            <p class="assertion-evidence">Power demand doesn't scale proportionally with facility count. Virginia accounts for 57,866 MW across 1,079 facilities, while Texas contributes 51,960 MW—after which capacity drops sharply. Large-scale, high-capacity facilities cluster in specific regions, making power capacity a more meaningful measure of infrastructure impact than geographic presence alone.</p>
+                            <div class="assertion-sources">
+                                <p class="sources-label">Where this conclusion comes from:</p>
+                                <p class="sources-text">Choropleth map (Total Power in MW), State hover tooltips</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assertion Card 2 -->
+                <div class="assertion-card active" onclick="toggleAssertion(this)">
+                    <div class="assertion-header-row">
+                        <h3 class="assertion-title">Infrastructure Still in Development</h3>
+                        <div class="assertion-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="assertion-content">
+                        <div class="assertion-inner">
+                            <p class="assertion-explanation">A significant portion of data center infrastructure is still in development, indicating ongoing expansion.</p>
+                            <p class="assertion-evidence">Many facilities are labeled as Announced or Under Construction alongside Active ones, meaning current operational capacity represents only a partial view of total planned infrastructure. As these facilities come online, the concentration patterns observed today are likely to intensify rather than dissipate.</p>
+                            <div class="assertion-sources">
+                                <p class="sources-label">Where this conclusion comes from:</p>
+                                <p class="sources-text">"Datacenter Project Stages" donut chart</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assertion Card 3 -->
+                <div class="assertion-card active" onclick="toggleAssertion(this)">
+                    <div class="assertion-header-row">
+                        <h3 class="assertion-title">Limited Provider Transparency</h3>
+                        <div class="assertion-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="assertion-content">
+                        <div class="assertion-inner">
+                            <p class="assertion-explanation">Data center infrastructure is controlled by a relatively small set of providers, with limited transparency.</p>
+                            <p class="assertion-evidence">A small number of providers account for a large share of facility space, but "Company Not Disclosed" appears as the largest category. This structural lack of transparency limits accountability analysis—while control appears concentrated, attribution remains incomplete.</p>
+                            <div class="assertion-sources">
+                                <p class="sources-label">Where this conclusion comes from:</p>
+                                <p class="sources-text">"Datacenter Providers" bar chart</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Discover Card -->
+            <a href="#filter-section" class="discover-card">
+                <span class="discover-text">Discover Datacenters Near Me</span>
+                <svg class="discover-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9l6 6 6-6"/>
+                </svg>
+            </a>
+        </div>
+
+        <section id="filter-section" class="filter-section">
+            <div class="filter-header">
+                <div>
+                    <p class="eyebrow">Explore data centers near you</p>
+                    <h2>Filter & Search</h2>
+                    <p class="filter-note">Filters use the first dataset from the Data page. Results show matching facilities with basic attributes and links out when available. Use this to find data centers in your area or with certain criteria.</p>
+                </div>
+                <button id="resetFilters" class="filter-reset">Reset filters</button>
+            </div>
+            <div class="filter-controls">
+                <div class="filter-field">
+                    <label for="searchName">Name contains</label>
+                    <input type="text" id="searchName" placeholder="e.g., Meta, Portland, Huntsville" />
+                </div>
+                <div class="filter-field">
+                    <label for="searchState">State (code or name)</label>
+                    <input type="text" id="searchState" placeholder="e.g., CA or California" />
+                </div>
+                <div class="filter-field">
+                    <label for="minPower">Min Power (MW)</label>
+                    <input type="number" id="minPower" min="0" step="0.1" placeholder="e.g., 5" />
+                </div>
+                <div class="filter-field">
+                    <label for="maxPower">Max Power (MW)</label>
+                    <input type="number" id="maxPower" min="0" step="0.1" placeholder="e.g., 200" />
+                </div>
+                <div class="filter-actions">
+                    <button id="applyFilters" class="apply-btn">Apply filters</button>
+                </div>
+            </div>
+            <div id="filterStatus" class="filter-status">Loading dataset…</div>
+            <div id="resultsList" class="results-list"></div>
+            <div class="pagination">
+                <button id="prevPage" class="page-btn" disabled>Previous</button>
+                <span id="pageInfo" class="page-info">Page 1</span>
+                <button id="nextPage" class="page-btn" disabled>Next</button>
+            </div>
+            <div id="detailDrawer" class="drawer hidden" aria-hidden="true"></div>
+        </section>
+
+    </div>
+
+    <footer style="display: flex; justify-content: center; align-items: center; gap: 10px;">
+      <img src="enpact.svg" alt="Enpact Logo" style="height: 20px; width: auto;">
+      <p>&copy; 2025 enpact All Rights Reserved.</p>
+    </footer>
+
+    <!-- Modal for Why This Matters -->
+    <div id="whyModal" class="modal hidden" role="dialog" aria-modal="true" aria-hidden="true">
+        <div class="modal-overlay" id="whyModalOverlay"></div>
+        <div class="modal-content" role="document" aria-labelledby="whyModalTitle">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem;">
+                <h3 id="whyModalTitle" style="margin:0">Why This Matters</h3>
+                <button id="whyModalClose" class="modal-close" aria-label="Close">✕</button>
+            </div>
+            <div id="whyModalBody" style="margin-top:10px"></div>
+        </div>
+    </div>
+
+    <script>
+        (async () => {
+            const mapContainer = document.getElementById('usMap');
+            // Add a temporary loader
+            mapContainer.innerHTML = '<div style="display:flex;justify-content:center;align-items:center;height:100%;color:#fbecda;font-family:var(--font-body);">Loading map data...</div>';
+
+            try {
+                // Fetch both datasets in parallel
+                const [response, responsePoints] = await Promise.all([
+                    fetch('https://zerbibla.webdev.iyaserver.com/acad274/json-sql/us_data_centers/us_data_centers_all_json.php'),
+                    fetch('https://zerbibla.webdev.iyaserver.com/acad274/json-sql/us_data_centers/us_data_centers_usa_datacenters_final_limited_json.php')
+                ]);
+
+                const json_data = await response.json();
+                const points_data = await responsePoints.json();
+
+                // Clear loader before rendering
+                mapContainer.innerHTML = '';
+                
+                const processedData = processData(json_data, points_data);
+                initCharts(processedData);
+                await initFilters();
+            } catch (error) {
+                console.error("Error fetching or processing data:", error);
+                mapContainer.innerHTML = '<div style="display:flex;justify-content:center;align-items:center;height:100%;color:#ef4444;">Error loading map data.</div>';
+            }
+        })();
+
+        function processData(jsonData, pointsData) {
+            const statePowerMap = {};
+            const stageDistMap = {};
+            const providerSpaceMap = {};
+            const mapDataMap = {};
+
+            // Land area in square miles (source: Wikipedia)
+            const stateLandAreaSqMiles = {
+                'AL': 50645, 'AK': 570641, 'AZ': 113594, 'AR': 52035, 'CA': 155779,
+                'CO': 103642, 'CT': 4842, 'DE': 1949, 'DC': 61, 'FL': 53625,
+                'GA': 57513, 'HI': 6423, 'ID': 82643, 'IL': 55519, 'IN': 35826,
+                'IA': 55857, 'KS': 81759, 'KY': 39486, 'LA': 43204, 'ME': 30843,
+                'MD': 9707, 'MA': 7800, 'MI': 56539, 'MN': 79627, 'MS': 46923,
+                'MO': 68742, 'MT': 145546, 'NE': 76824, 'NV': 109781, 'NH': 8953,
+                'NJ': 7354, 'NM': 121298, 'NY': 47126, 'NC': 48618, 'ND': 69001,
+                'OH': 40861, 'OK': 68595, 'OR': 95988, 'PA': 44743, 'RI': 1034,
+                'SC': 30061, 'SD': 75811, 'TN': 41235, 'TX': 261232, 'UT': 82170,
+                'VT': 9217, 'VA': 39490, 'WA': 66456, 'WV': 24038, 'WI': 54158,
+                'WY': 97093
+            };
+            const SQ_FT_PER_SQ_MILE = 27878400;
+
+            jsonData.forEach(item => {
+                const power = parseFloat(item.TOT_POWER_MW) || 0;
+                const space = parseFloat(item.TOT_FACILITY_SPACE_SQFT) || parseFloat(item.TOT_DATACENTER_SPACE_SQFT) || 0;
+                const stateName = item.STATE_NAME;
+                const stateCode = item.STATE_CODE;
+                const stage = item.DATACENTER_STAGE;
+                const provider = item.PROVIDER_NAME;
+
+                if (stateName) {
+                    statePowerMap[stateName] = (statePowerMap[stateName] || 0) + power;
+                }
+
+                if (stage && ["Announcement", "Active", "Construction"].includes(stage)) {
+                    stageDistMap[stage] = (stageDistMap[stage] || 0) + 1;
+                }
+
+                if (provider) {
+                    providerSpaceMap[provider] = (providerSpaceMap[provider] || 0) + space;
+                }
+
+                if (stateCode) {
+                    if (!mapDataMap[stateCode]) {
+                        mapDataMap[stateCode] = {
+                            code: stateCode,
+                            name: stateName,
+                            count: 0,
+                            power: 0,
+                            space: 0
+                        };
+                    }
+                    mapDataMap[stateCode].count += 1;
+                    mapDataMap[stateCode].power += power;
+                    mapDataMap[stateCode].space += space;
+                }
+            });
+
+            // Calculate density
+            Object.values(mapDataMap).forEach(d => {
+                const landAreaSqFt = (stateLandAreaSqMiles[d.code] || 1) * SQ_FT_PER_SQ_MILE;
+                // Ratio of DC space to State Land Area
+                // Multiply by 1,000,000 to make the number readable (e.g. sq ft per million sq ft of land)
+                // Or just keep it as a very small percentage.
+                // Let's do percentage: (Space / Land) * 100
+                // But it will be tiny.
+                // Let's do "Sq Ft of DC per Sq Mile of Land"
+                d.density = d.space / (stateLandAreaSqMiles[d.code] || 1);
+            });
+
+            const statePowerArray = Object.entries(statePowerMap)
+                .map(([label, value]) => ({ label, value }))
+                .sort((a, b) => b.value - a.value)
+                .slice(0, 10);
+
+            const stageDistArray = Object.entries(stageDistMap)
+                .map(([label, value]) => ({ label, value }));
+
+            const providerSpaceArray = Object.entries(providerSpaceMap)
+                .map(([label, value]) => ({ label, value }))
+                .sort((a, b) => b.value - a.value)
+                .slice(0, 10);
+
+            const mapDataArray = Object.values(mapDataMap);
+
+            const pointLats = [];
+            const pointLons = [];
+            const pointTexts = [];
+            
+            if (pointsData) {
+                pointsData.forEach(p => {
+                    const lat = parseFloat(p.Latitude);
+                    const lon = parseFloat(p.Longitude);
+                    if (!isNaN(lat) && !isNaN(lon)) {
+                        pointLats.push(lat);
+                        pointLons.push(lon);
+                        pointTexts.push(`<b>${p.Name || 'Data Center'}</b><br>${p.Address || ''}<br>${p.State || ''}`);
+                    }
+                });
+            }
+
+            return {
+                state_power: {
+                    labels: statePowerArray.map(d => d.label),
+                    values: statePowerArray.map(d => d.value)
+                },
+                stage_dist: {
+                    labels: stageDistArray.map(d => d.label),
+                    values: stageDistArray.map(d => d.value)
+                },
+                provider_space: {
+                    labels: providerSpaceArray.map(d => d.label),
+                    values: providerSpaceArray.map(d => d.value)
+                },
+                map_points: {
+                    lats: pointLats,
+                    lons: pointLons,
+                    texts: pointTexts
+                },
+                map_data: {
+                    codes: mapDataArray.map(d => d.code),
+                    names: mapDataArray.map(d => d.name),
+                    counts: mapDataArray.map(d => d.count),
+                    powers: mapDataArray.map(d => d.power),
+                    spaces: mapDataArray.map(d => d.space),
+                    densities: mapDataArray.map(d => d.density),
+                    hover_texts: mapDataArray.map(d => 
+                        `<b>${d.name}</b><br>Datacenters: ${d.count}<br>Total Power: ${d.power.toFixed(2)} MW<br>Total Space: ${d.space.toLocaleString()} Sq Ft`
+                    ),
+                    hover_texts_density: mapDataArray.map(d => 
+                        `<b>${d.name}</b><br>Density: ${d.density.toFixed(2)} Sq Ft / Sq Mile<br>Total Space: ${d.space.toLocaleString()} Sq Ft`
+                    )
+                }
+            };
+        }
+
+        function initCharts(data) {
+            const accentColor = "#1ca350";
+            const accentHoverColor = "#29b675";
+            const textPrimary = "#efe1d1";
+            const textMuted = "#fbecda";
+            const bgDark = "#080909";
+
+            Chart.defaults.color = textMuted;
+            Chart.defaults.borderColor = "rgba(148, 163, 184, 0.1)";
+
+            new Chart(document.getElementById("stageDistChart"), {
+                type: "doughnut",
+                data: {
+                    labels: data.stage_dist.labels,
+                    datasets: [{
+                        data: data.stage_dist.values,
+                        backgroundColor: [
+                            "#354f52",
+                            "#52796f",
+                            "#84a98c",
+                            "#a5c6ad",
+                            "#cad2c5",
+                            "#fbecda"
+                        ],
+                        borderWidth: 0,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { 
+                            position: "right",
+                            labels: { color: textMuted }
+                        } 
+                    },
+                },
+            });
+
+            new Chart(document.getElementById("providerSpaceChart"), {
+                type: "bar",
+                data: {
+                    labels: data.provider_space.labels,
+                    datasets: [{
+                        label: "Facility Space (Sq Ft)",
+                        data: data.provider_space.values,
+                        backgroundColor: "rgba(41, 182, 117, 0.7)",
+                        borderColor: accentHoverColor,
+                        borderWidth: 1,
+                        borderRadius: 5,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    let label = context.dataset.label || "";
+                                    if (label) { label += ": "; }
+                                    if (context.parsed.y !== null) {
+                                        label += new Intl.NumberFormat("en-US").format(context.parsed.y);
+                                    }
+                                    return label;
+                                },
+                            },
+                        },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: "Facility Space (Sq Ft)", color: textPrimary },
+                            ticks: {
+                                callback: function (value) { return value / 1000000 + "M"; },
+                                color: textMuted
+                            },
+                        },
+                        x: {
+                            ticks: { color: textMuted }
+                        }
+                    },
+                },
+            });
+
+
+
+            const mapData = [{
+                type: "choropleth",
+                locationmode: "USA-states",
+                locations: data.map_data.codes,
+                z: data.map_data.counts,
+                text: data.map_data.hover_texts,
+                hoverinfo: "text",
+                colorscale: [
+                    [0, "#1e293b"],
+                    [0.25, "#0d9488"],
+                    [0.5, accentColor],
+                    [0.75, "#f59e0b"],
+                    [1, "#ef4444"],
+                ],
+                colorbar: {
+                    title: "Datacenters",
+                    thickness: 15,
+                    len: 0.6,
+                    tickfont: { color: textMuted, family: "Lato, sans-serif" },
+                    titlefont: { color: textPrimary, family: "Lato, sans-serif" },
+                    x: 0.95
+                },
+                marker: {
+                    line: { color: "rgba(255,255,255,0.15)", width: 0.5 },
+                },
+            }, {
+                type: 'scattergeo',
+                locationmode: 'USA-states',
+                lat: data.map_points.lats,
+                lon: data.map_points.lons,
+                text: data.map_points.texts,
+                mode: 'markers',
+                marker: {
+                    size: 4,
+                    color: 'rgba(255, 255, 255, 0.8)',
+                    line: {
+                        color: 'black',
+                        width: 0.5
+                    }
+                },
+                hoverinfo: 'text'
+            }];
+
+            const mapLayout = {
+                title: false,
+                geo: {
+                    scope: "usa",
+                    bgcolor: "rgba(0,0,0,0)",
+                    showlakes: true,
+                    lakecolor: "rgba(255, 255, 255, 0.1)",
+                },
+                paper_bgcolor: "rgba(0,0,0,0)",
+                plot_bgcolor: "rgba(0,0,0,0)",
+                margin: { l: 0, r: 0, t: 0, b: 0 },
+                // dragmode: false, // Enabled per user request
+                font: { color: textMuted }
+            };
+
+            Plotly.newPlot("usMap", mapData, mapLayout, {
+                displayModeBar: false,
+                responsive: true,
+            });
+
+            const highlightTrace = {
+                type: 'choropleth',
+                locationmode: 'USA-states',
+                locations: [],
+                z: [],
+                text: [],
+                hoverinfo: 'none',
+                colorscale: [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0)']],
+                marker: { line: { color: 'rgba(255,255,255,0.95)', width: 3 } },
+                showscale: false
+            };
+            Plotly.addTraces('usMap', highlightTrace);
+
+            const mapQuestions = document.querySelectorAll('.map-question');
+            mapQuestions.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Update active state
+                    mapQuestions.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+
+                    const metric = btn.getAttribute('data-value');
+                    let newZ, cbTitle, newText;
+
+                    if (metric === 'count') {
+                        newZ = data.map_data.counts;
+                        cbTitle = 'Datacenters';
+                        newText = data.map_data.hover_texts;
+                    } else if (metric === 'power') {
+                        newZ = data.map_data.powers;
+                        cbTitle = 'Power (MW)';
+                        newText = data.map_data.hover_texts;
+                    } else {
+                        newZ = data.map_data.densities;
+                        cbTitle = 'Density (Sq Ft / Sq Mi)';
+                        newText = data.map_data.hover_texts_density;
+                    }
+                    
+                    // Toggle icons based on metric
+                    const icons = document.querySelectorAll('.map-info-icon');
+                    const manualTrigger = document.getElementById('showSummaryLink');
+                    const energyTrigger = document.getElementById('showEnergyLink');
+                    const barViewTrigger = document.getElementById('showBarViewLink');
+                    const mapContainer = document.getElementById('usMap');
+                    const barChartView = document.getElementById('mapBarChartView');
+                    
+                    const mapVisualization = document.querySelector('.map-visualization');
+                    
+                    if (metric === 'count') {
+                        icons.forEach(icon => icon.classList.remove('hidden'));
+                        if (manualTrigger) manualTrigger.classList.remove('hidden');
+                        if (energyTrigger) energyTrigger.classList.add('hidden');
+                        if (barViewTrigger) barViewTrigger.classList.add('hidden');
+                        energyPopup.classList.add('hidden'); // Hide energy popup if going back to count
+                        // Show map, hide chart
+                        if (mapContainer) mapContainer.style.display = 'block';
+                        if (barChartView) barChartView.classList.add('hidden');
+                        if (mapVisualization) mapVisualization.classList.remove('bar-chart-active');
+                        if (barViewTrigger) barViewTrigger.textContent = 'Show in Bar View';
+                    } else {
+                        icons.forEach(icon => icon.classList.add('hidden'));
+                        if (manualTrigger) manualTrigger.classList.add('hidden');
+                        // Only show energy trigger for power view
+                        if (metric === 'power') {
+                            if (energyTrigger) energyTrigger.classList.remove('hidden');
+                        } else {
+                            if (energyTrigger) energyTrigger.classList.add('hidden');
+                        }
+                        
+                        if (barViewTrigger) barViewTrigger.classList.remove('hidden');
+                        
+                        // Reset to map view when switching to power/density mode
+                        if (mapContainer) mapContainer.style.display = 'block';
+                        if (barChartView) barChartView.classList.add('hidden');
+                        if (mapVisualization) mapVisualization.classList.remove('bar-chart-active');
+                        if (barViewTrigger) barViewTrigger.textContent = 'Show in Bar View';
+                        
+                        // Show energy popup after 1 second if not shown before (only for power)
+                        if (metric === 'power' && !energyPopupShown) {
+                            setTimeout(() => {
+                                // Only show if we are still on the power tab
+                                const activeBtn = document.querySelector('.map-question.active');
+                                if (activeBtn && activeBtn.getAttribute('data-value') === 'power') {
+                                    energyPopup.classList.remove('hidden');
+                                    energyPopup.classList.remove('has-chart');
+                                    energyPopupShown = true;
+                                }
+                            }, 1000);
+                        } else {
+                            energyPopup.classList.add('hidden');
+                        }
+                    }
+
+                    Plotly.restyle('usMap', { z: [newZ], text: [newText] });
+                    const gd = document.getElementById('usMap');
+                    if (gd && gd.data && gd.data[0] && gd.data[0].colorbar) {
+                        gd.data[0].colorbar.title = { text: cbTitle };
+                        Plotly.redraw(gd);
+                    } else {
+                        Plotly.relayout('usMap', { 'data[0].colorbar.title.text': cbTitle });
+                    }
+                });
+            });
+
+            // Handle icon clicks
+            const popover = document.getElementById('mapPopover');
+            const popoverTitle = document.getElementById('popoverTitle');
+            const popoverContent = document.getElementById('popoverContent');
+            const popoverAction = document.getElementById('popoverAction');
+            const popoverClose = document.getElementById('popoverClose');
+            
+            const summaryPopup = document.getElementById('mapSummary');
+            const summaryClose = document.getElementById('summaryClose');
+            const energyPopup = document.getElementById('energyPopup');
+            const energyClose = document.getElementById('energyClose');
+            
+            let visitedTX = false;
+            let visitedVA = false;
+            let summaryShown = false;
+            let energyPopupShown = false;
+
+            function checkSummary() {
+                if (visitedTX && visitedVA && !summaryShown) {
+                    // Small delay to feel natural after closing the last popover
+                    setTimeout(() => {
+                        summaryPopup.classList.remove('hidden');
+                        summaryShown = true;
+                    }, 500);
+                }
+            }
+
+            function showPopover(stateCode, title, content, x, y) {
+                popoverTitle.textContent = title;
+                popoverContent.innerHTML = content;
+                popover.style.left = x;
+                popover.style.top = y;
+                popover.classList.remove('hidden');
+                
+                // Configure action button
+                popoverAction.onclick = () => {
+                    highlightStateOnMap(stateCode);
+                    document.getElementById('searchState').value = stateCode;
+                    currentPage = 1;
+                    fetchTableData();
+                    document.getElementById('dashboard').scrollIntoView({ behavior: 'smooth' });
+                    popover.classList.add('hidden');
+                    
+                    // Check summary if action is taken (which closes popover)
+                    if (stateCode === 'TX') visitedTX = true;
+                    if (stateCode === 'VA') visitedVA = true;
+                    checkSummary();
+                };
+            }
+
+            popoverClose.addEventListener('click', () => {
+                popover.classList.add('hidden');
+                checkSummary();
+            });
+            
+            summaryClose.addEventListener('click', () => {
+                summaryPopup.classList.add('hidden');
+            });
+
+            document.getElementById('icon-tx').addEventListener('click', (e) => {
+                // Prevent bubbling if needed, though buttons are distinct
+                e.stopPropagation();
+                visitedTX = true;
+                // Position popover near the icon
+                showPopover(
+                    'TX', 
+                    'Texas Data Centers', 
+                    'Texas is a major hub for data centers due to its independent power grid and business-friendly regulations. Dallas-Fort Worth is one of the largest markets.<br><br><span class="source-citation">Source: <a href="https://www.cnbc.com/2025/12/12/ai-data-center-flood-texas-on-massive-scale.html" target="_blank" rel="noopener" style="color:var(--accent);">CNBC</a></span>',
+                    '35%', 
+                    '55%'
+                );
+            });
+
+            document.getElementById('icon-va').addEventListener('click', (e) => {
+                e.stopPropagation();
+                visitedVA = true;
+                showPopover(
+                    'VA', 
+                    'Virginia Data Centers', 
+                    'Northern Virginia ("Data Center Alley") hosts the largest concentration of data centers in the world, handling an estimated 70% of global internet traffic.<br><br><span class="source-citation">Source: <a href="https://www.datacentermap.com/content/nova/" target="_blank" rel="noopener" style="color:var(--accent);">Data Center Map</a></span>',
+                    '60%', 
+                    '35%'
+                );
+            });
+
+            // Close popover when clicking map background
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.map-info-icon') && !e.target.closest('.map-popover') && !e.target.closest('.map-summary') && !e.target.closest('.map-manual-trigger')) {
+                     if (!popover.classList.contains('hidden')) {
+                         popover.classList.add('hidden');
+                         checkSummary();
+                     }
+                     summaryPopup.classList.add('hidden');
+                     energyPopup.classList.add('hidden');
+                }
+            });
+
+            // Manual trigger for summary
+            document.getElementById('showSummaryLink').addEventListener('click', (e) => {
+                e.stopPropagation();
+                // Close other popovers if open
+                popover.classList.add('hidden');
+                energyPopup.classList.add('hidden');
+                summaryPopup.classList.remove('hidden');
+                summaryShown = true;
+            });
+
+            // Manual trigger for energy popup
+            document.getElementById('showEnergyLink').addEventListener('click', (e) => {
+                e.stopPropagation();
+                popover.classList.add('hidden');
+                summaryPopup.classList.add('hidden');
+                energyPopup.classList.remove('hidden');
+                energyPopupShown = true;
+            });
+            
+            energyClose.addEventListener('click', () => {
+                energyPopup.classList.add('hidden');
+            });
+
+            // Show bar view link handler - replaces map with chart
+            const showBarViewLink = document.getElementById('showBarViewLink');
+            const mapContainer = document.getElementById('usMap');
+            const barChartView = document.getElementById('mapBarChartView');
+            let mapBarChartInstance = null;
+
+            if (showBarViewLink && mapContainer && barChartView) {
+                showBarViewLink.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const mapVisualization = document.querySelector('.map-visualization');
+                    
+                    // Toggle between map and chart
+                    if (barChartView.classList.contains('hidden')) {
+                        // Show chart, hide map
+                        mapContainer.style.display = 'none';
+                        barChartView.classList.remove('hidden');
+                        if (mapVisualization) mapVisualization.classList.add('bar-chart-active');
+                        showBarViewLink.textContent = 'Show in Map View';
+                        
+                        // Create chart if it doesn't exist
+                        if (!mapBarChartInstance) {
+                            const canvas = document.getElementById('mapBarChart');
+                            if (canvas) {
+                                mapBarChartInstance = new Chart(canvas, {
+                                    type: "bar",
+                                    data: {
+                                        labels: data.state_power.labels,
+                                        datasets: [{
+                                            label: "Total Power (MW)",
+                                            data: data.state_power.values,
+                                            backgroundColor: "rgba(28, 163, 80, 0.7)",
+                                            borderColor: accentColor,
+                                            borderWidth: 1,
+                                            borderRadius: 5,
+                                        }],
+                                    },
+                                    options: {
+                                        responsive: true,
+                                        maintainAspectRatio: false,
+                                        plugins: { legend: { display: false } },
+                                        scales: {
+                                            y: {
+                                                beginAtZero: true,
+                                                title: { display: true, text: "Megawatts (MW)", color: textPrimary },
+                                                ticks: { color: textMuted }
+                                            },
+                                            x: {
+                                                ticks: { color: textMuted }
+                                            }
+                                        },
+                                    },
+                                });
+                            }
+                        }
+                    } else {
+                        // Show map, hide chart
+                        mapContainer.style.display = 'block';
+                        barChartView.classList.add('hidden');
+                        if (mapVisualization) mapVisualization.classList.remove('bar-chart-active');
+                        showBarViewLink.textContent = 'Show in Bar View';
+                    }
+                });
+            }
+
+            if (typeof renderWhyThisMatters === 'function') {
+                try { renderWhyThisMatters(data.stage_dist); } catch (e) { console.warn('renderWhyThisMatters failed', e); }
+            }
+
+            const whyLink = document.getElementById('whyThisLink');
+            if (whyLink) {
+                whyLink.addEventListener('click', () => openWhyModal());
+            }
+            const whyClose = document.getElementById('whyModalClose');
+            if (whyClose) whyClose.addEventListener('click', closeWhyModal);
+            const whyOverlay = document.getElementById('whyModalOverlay');
+            if (whyOverlay) whyOverlay.addEventListener('click', closeWhyModal);
+            document.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Escape') closeWhyModal();
+            });
+
+            // Chart info tooltip logic
+            const chartTrigger = document.getElementById('chartInfoTrigger');
+            const largePopup = document.getElementById('largeChartPopup');
+            const largePopupClose = document.getElementById('largePopupClose');
+            const prevPanelBtn = document.getElementById('prevPanel');
+            const nextPanelBtn = document.getElementById('nextPanel');
+            const panels = document.querySelectorAll('.popup-panel');
+            const dots = document.querySelectorAll('.nav-dot');
+            
+            let currentPanel = 0;
+
+            function updatePanels() {
+                panels.forEach((panel, idx) => {
+                    if (idx === currentPanel) {
+                        panel.classList.add('active');
+                    } else {
+                        panel.classList.remove('active');
+                    }
+                });
+                
+                dots.forEach((dot, idx) => {
+                    if (idx === currentPanel) {
+                        dot.classList.add('active');
+                    } else {
+                        dot.classList.remove('active');
+                    }
+                });
+
+                prevPanelBtn.disabled = currentPanel === 0;
+                nextPanelBtn.disabled = currentPanel === panels.length - 1;
+            }
+
+            if (chartTrigger && largePopup) {
+                chartTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Prevent closing immediately
+                    largePopup.classList.remove('hidden');
+                    currentPanel = 0; // Reset to start
+                    updatePanels();
+                });
+                
+                largePopupClose.addEventListener('click', () => {
+                    largePopup.classList.add('hidden');
+                });
+
+                prevPanelBtn.addEventListener('click', () => {
+                    if (currentPanel > 0) {
+                        currentPanel--;
+                        updatePanels();
+                    }
+                });
+
+                nextPanelBtn.addEventListener('click', () => {
+                    if (currentPanel < panels.length - 1) {
+                        currentPanel++;
+                        updatePanels();
+                    }
+                });
+
+                // Also allow clicking dots
+                dots.forEach((dot, idx) => {
+                    dot.addEventListener('click', () => {
+                        currentPanel = idx;
+                        updatePanels();
+                    });
+                });
+            }
+        }
+
+        const API_URL = 'https://zerbibla.webdev.iyaserver.com/acad274/json-sql/us_data_centers/us_data_centers_usa_datacenters_final_all_json.php';
+        let currentPage = 1;
+        const PAGE_SIZE = 42;
+        let totalRecords = 0;
+
+        async function initFilters() {
+            // Initial load
+            await fetchTableData();
+
+            document.getElementById('applyFilters').addEventListener('click', () => {
+                currentPage = 1;
+                fetchTableData();
+            });
+            
+            document.getElementById('resetFilters').addEventListener('click', () => {
+                document.getElementById('searchName').value = '';
+                document.getElementById('searchState').value = '';
+                document.getElementById('minPower').value = '';
+                document.getElementById('maxPower').value = '';
+                currentPage = 1;
+                fetchTableData();
+            });
+
+            document.getElementById('prevPage').addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    fetchTableData();
+                }
+            });
+
+            document.getElementById('nextPage').addEventListener('click', () => {
+                const totalPages = Math.ceil(totalRecords / PAGE_SIZE);
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    fetchTableData();
+                }
+            });
+        }
+
+        async function fetchTableData() {
+            const statusEl = document.getElementById('filterStatus');
+            statusEl.textContent = 'Loading data...';
+            
+            const nameVal = document.getElementById('searchName').value.trim();
+            const stateVal = document.getElementById('searchState').value.trim();
+            const minPower = document.getElementById('minPower').value;
+            const maxPower = document.getElementById('maxPower').value;
+
+            const params = new URLSearchParams({
+                page: currentPage,
+                limit: PAGE_SIZE
+            });
+
+            if (nameVal) params.append('name', nameVal);
+            if (stateVal) params.append('state', stateVal);
+            if (minPower) params.append('min_power', minPower);
+            if (maxPower) params.append('max_power', maxPower);
+
+            try {
+                const res = await fetch(`${API_URL}?${params.toString()}`);
+                if (!res.ok) throw new Error('Failed to fetch data');
+                
+                const json = await res.json();
+                
+                // Handle response structure
+                const rows = json.data || [];
+                totalRecords = json.total_records || 0;
+                const totalPages = json.total_pages || 1;
+
+                renderResults(rows);
+                
+                statusEl.textContent = `Showing ${rows.length} results. Page ${currentPage} of ${totalPages} (Total: ${totalRecords})`;
+                updatePagination(totalPages);
+
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = 'Error loading data. Please try again.';
+                document.getElementById('resultsList').innerHTML = '<p class="no-results">Error loading data.</p>';
+            }
+        }
+
+        function renderResults(rows) {
+            const list = document.getElementById('resultsList');
+            list.innerHTML = '';
+            
+            if (!rows || rows.length === 0) {
+                list.innerHTML = '<p class="no-results">No results match your filters.</p>';
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+
+            rows.forEach((row) => {
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                card.tabIndex = 0;
+
+                // Map DB columns to display fields
+                const name = row.Name || 'Unnamed facility';
+                const stateName = row.State || 'Unknown state';
+                const address = row.Address || 'Address unavailable';
+                const power = row['Power (MW)'] || '—';
+                const space = row.Space || '—';
+                const stage = row.Stage || '—';
+                const url = row.URL || '';
+                const stateCode = row.STATE_CODE || getStateCode(stateName);
+
+                const facility = {
+                    name,
+                    stateName,
+                    stateCode,
+                    address,
+                    power,
+                    space,
+                    stage,
+                    url
+                };
+
+                card.dataset.state = facility.stateCode || facility.stateName;
+                card.innerHTML = `
+                    <div class="result-header">
+                        <h3>${facility.name}</h3>
+                        <span class="pill">${facility.stateName}</span>
+                    </div>
+                    <p class="result-meta"><strong>Power (MW):</strong> ${facility.power}</p>
+                    <p class="result-meta"><strong>Address:</strong> ${facility.address}</p>
+                    ${facility.url ? `<a class="result-link" href="${facility.url}" target="_blank" rel="noopener">Visit site ↗</a>` : '<span class="result-link disabled">No external site listed</span>'}
+                `;
+
+                card.facility = facility;
+
+                card.addEventListener('click', () => {
+                    selectResultCard(card);
+                    highlightStateOnMap(facility.stateCode);
+                    openDrawer(facility);
+                });
+
+                card.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        card.click();
+                    }
+                });
+
+                frag.appendChild(card);
+            });
+
+            list.appendChild(frag);
+        }
+
+        function updatePagination(totalPages) {
+            const prevBtn = document.getElementById('prevPage');
+            const nextBtn = document.getElementById('nextPage');
+            const pageInfo = document.getElementById('pageInfo');
+            
+            pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+            prevBtn.disabled = currentPage <= 1;
+            nextBtn.disabled = currentPage >= totalPages;
+        }
+
+        function getStateCode(name) {
+            if (!name) return '';
+            const map = {
+                'alabama':'AL','alaska':'AK','arizona':'AZ','arkansas':'AR','california':'CA','colorado':'CO','connecticut':'CT','delaware':'DE','district of columbia':'DC','florida':'FL','georgia':'GA','hawaii':'HI','idaho':'ID','illinois':'IL','indiana':'IN','iowa':'IA','kansas':'KS','kentucky':'KY','louisiana':'LA','maine':'ME','maryland':'MD','massachusetts':'MA','michigan':'MI','minnesota':'MN','mississippi':'MS','missouri':'MO','montana':'MT','nebraska':'NE','nevada':'NV','new hampshire':'NH','new jersey':'NJ','new mexico':'NM','new york':'NY','north carolina':'NC','north dakota':'ND','ohio':'OH','oklahoma':'OK','oregon':'OR','pennsylvania':'PA','rhode island':'RI','south carolina':'SC','south dakota':'SD','tennessee':'TN','texas':'TX','utah':'UT','vermont':'VT','virginia':'VA','washington':'WA','west virginia':'WV','wisconsin':'WI','wyoming':'WY'
+            };
+            const key = String(name).trim().toLowerCase();
+            if (key.length === 2 && /^[A-Za-z]{2}$/.test(key)) return key.toUpperCase();
+            return map[key] || '';
+        }
+
+        function selectResultCard(cardEl) {
+            if (!cardEl) return;
+            const prev = document.querySelector('.result-card.selected');
+            if (prev && prev !== cardEl) prev.classList.remove('selected');
+            cardEl.classList.add('selected');
+            cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function openDrawer(facility) {
+            const drawer = document.getElementById('detailDrawer');
+            if (!drawer) return;
+            drawer.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem;">
+                    <h2 style="margin:0">${facility.name}</h2>
+                    <button aria-label="Close details" id="drawerClose" style="background:transparent; border:none; color:var(--text-muted); font-size:1.25rem; cursor:pointer">✕</button>
+                </div>
+                <p style="color:var(--text-muted); margin-top:0.5rem;">${facility.provider} — ${facility.stateName}</p>
+                <hr style="border:none; border-top:1px solid rgba(148,163,184,0.08); margin:12px 0;">
+                <p><strong>Address</strong><br>${facility.address || '—'}</p>
+                <p><strong>Power (MW)</strong><br>${facility.power || '—'}</p>
+                <p><strong>Space</strong><br>${facility.space || '—'}</p>
+                <p><strong>Stage</strong><br>${facility.stage || '—'}</p>
+                ${facility.url ? `<p><a href="${facility.url}" target="_blank" rel="noopener" class="result-link">Open external site ↗</a></p>` : ''}
+            `;
+            drawer.classList.remove('hidden');
+            drawer.setAttribute('aria-hidden', 'false');
+            document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+        }
+
+        function closeDrawer() {
+            const drawer = document.getElementById('detailDrawer');
+            if (!drawer) return;
+            drawer.classList.add('hidden');
+            drawer.setAttribute('aria-hidden', 'true');
+            highlightStateOnMap(null);
+            const prev = document.querySelector('.result-card.selected');
+            if (prev) prev.classList.remove('selected');
+        }
+
+        function highlightStateOnMap(stateCode) {
+            const gd = document.getElementById('usMap');
+            if (!gd) return;
+            if (!stateCode) {
+                Plotly.restyle(gd, { locations: [ [] ], z: [ [] ], text: [ [] ] }, [1]);
+                return;
+            }
+            const code = String(stateCode).trim().toUpperCase();
+            Plotly.restyle(gd, { locations: [ [code] ], z: [ [1] ], text: [ [code] ] }, [1]);
+        }
+
+        function renderWhyThisMatters(stageDist) {
+            const container = document.getElementById('whyThisMatters');
+            const modalBody = document.getElementById('whyModalBody');
+            if (!modalBody) return;
+
+            const AVG_MW_PER_DC = 52;
+            const US_TOTAL_MWH_PER_YEAR = 4178000000;
+            let constructionCount = 0;
+            let announcedCount = 0;
+            try {
+                const labels = (stageDist && stageDist.labels) || [];
+                const values = (stageDist && stageDist.values) || [];
+                labels.forEach((lbl, idx) => {
+                    const key = String(lbl || '').toLowerCase();
+                    const val = Number(values[idx]) || 0;
+                    if (key.includes('construction')) constructionCount += val;
+                    if (key.includes('announce') || key.includes('announc')) announcedCount += val;
+                });
+            } catch (e) {
+                console.warn('Could not parse stageDist for whyThisMatters', e);
+            }
+
+            const pipelineCount = Number(constructionCount) + Number(announcedCount);
+            const addedMW = pipelineCount * AVG_MW_PER_DC;
+            const addedMWhPerYear = addedMW * 8760;
+            const addedTWhPerYear = addedMWhPerYear / 1_000_000;
+            const percentOfUS = US_TOTAL_MWH_PER_YEAR ? (addedMWhPerYear / US_TOTAL_MWH_PER_YEAR) * 100 : 0;
+
+            const fmt = (v) => (Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 0 }) : 'N/A');
+            const fmtFloat = (v, digits=2) => (Number.isFinite(v) ? Number(v).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits }) : 'N/A');
+
+            modalBody.innerHTML = `
+                <p>This calculation is a scenario-based estimate using currently pipeline projects (announced + under construction). If development trends continue, these projects could strain regional grids and add pressure to transmission and generation planning. DOE research indicates data center demand is already a growing share of U.S. electricity use.</p>
+                <ul>
+                    <li><strong>Pipeline data centers:</strong> ${fmt(pipelineCount)}</li>
+                    <li><strong>Estimated added capacity:</strong> ${fmt(addedMW)} MW</li>
+                    <li><strong>Estimated added energy:</strong> ${fmtFloat(addedTWhPerYear,2)} TWh/year</li>
+                    <li><strong>Share of total U.S. electricity:</strong> ${fmtFloat(percentOfUS,2)}%</li>
+                </ul>
+                <p class="disclaimer">This is a scenario-based estimate using average power values; actual loads vary by facility size, utilization, and location.</p>
+                <p style="font-size:0.85rem; margin-top:6px;">Sources: <a href="https://www.energy.gov/articles/doe-releases-new-report-evaluating-increase-electricity-demand-data-centers#:~:text=The%20report%20finds%20that%20data,to%20580%20TWh%20by%202028" target="_blank" rel="noopener">U.S. Department of Energy (2024)</a>; <a href="https://www.eia.gov/tools/faqs/faq.php?id=427&t=1#:~:text=In%202023%2C%20about%204%2C178%20billion,facilities%20in%20the%20United%20States.&text=About%2060%25%20of%20this%20electricity%2C%20petroleum%2C%20and%20other%20gases." target="_blank" rel="noopener">U.S. Energy Information Administration (2023)</a>.</p>
+            `;
+        }
+
+        function openWhyModal() {
+            const modal = document.getElementById('whyModal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeWhyModal() {
+            const modal = document.getElementById('whyModal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.setAttribute('aria-hidden', 'true');
+        }
+
+
+        
+        function toggleAssertion(card) {
+            // Close other cards if you want accordion style behavior (optional)
+            // document.querySelectorAll('.assertion-card.active').forEach(c => {
+            //     if (c !== card) c.classList.remove('active');
+            // });
+            card.classList.toggle('active');
+        }
+
+        document.querySelectorAll('.scroll-arrow').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    targetElement.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center'
+                    });
+                }
+            });
+        });
+    </script>
+  </body>
+</html>
